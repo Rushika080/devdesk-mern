@@ -36,3 +36,22 @@ export async function me(req, res) {
   if (!user) return res.status(401).json({ success: false, error: 'Please log in' });
   res.json({ success: true, data: toPublic(user) });
 }
+
+export async function updateName(req, res) {
+  const user = await User.findById(req.userId);
+  if (!user) return res.status(401).json({ success: false, error: 'Please log in' });
+  user.name = req.body.name;
+  await user.save();
+  res.json({ success: true, data: toPublic(user) });
+}
+
+export async function changePassword(req, res) {
+  const user = await User.findById(req.userId).select('+passwordHash');
+  if (!user) return res.status(401).json({ success: false, error: 'Please log in' });
+  if (!(await bcrypt.compare(req.body.currentPassword, user.passwordHash))) {
+    return res.status(401).json({ success: false, error: 'Current password is incorrect' });
+  }
+  user.passwordHash = await bcrypt.hash(req.body.newPassword, 10);
+  await user.save();
+  res.json({ success: true, data: toPublic(user) });
+}

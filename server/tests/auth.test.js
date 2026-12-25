@@ -52,6 +52,42 @@ test('login, read profile, log out', async () => {
   assert.equal((await agent.get('/api/users/me')).status, 401);
 });
 
+test('update name and change password with the current password', async () => {
+  await agent.post('/api/auth/login').send(account);
+
+  const nameRes = await agent.patch('/api/users/me').send({ name: '  Asha Rao  ' });
+  assert.equal(nameRes.status, 200);
+  assert.equal(nameRes.body.data.name, 'Asha Rao');
+  assert.equal(nameRes.body.data.passwordHash, undefined);
+  assert.equal((await agent.patch('/api/users/me').send({ name: '   ' })).status, 400);
+
+  const wrongPassword = await agent.patch('/api/users/me/password').send({
+    currentPassword: 'wrongpass1', newPassword: 'newpassword123',
+  });
+  assert.equal(wrongPassword.status, 401);
+  assert.equal((await agent.patch('/api/users/me/password').send({
+    currentPassword: account.password, newPassword: 'short',
+  })).status, 400);
+
+  const passwordRes = await agent.patch('/api/users/me/password').send({
+    currentPassword: account.password, newPassword: 'newpassword123',
+  });
+  assert.equal(passwordRes.status, 200);
+  assert.equal(passwordRes.body.data.name, 'Asha Rao');
+  assert.equal(passwordRes.body.data.passwordHash, undefined);
+  assert.equal((await request(app).post('/api/auth/login').send(account)).status, 401);
+  assert.equal((await request(app).post('/api/auth/login').send({
+    email: account.email, password: 'newpassword123',
+  })).status, 200);
+});
+
+test('profile updates require authentication', async () => {
+  assert.equal((await request(app).patch('/api/users/me').send({ name: 'Asha' })).status, 401);
+  assert.equal((await request(app).patch('/api/users/me/password').send({
+    currentPassword: account.password, newPassword: 'newpassword123',
+  })).status, 401);
+});
+
 test('a forged token is rejected', async () => {
   const res = await request(app).get('/api/users/me').set('Cookie', 'token=forged');
   assert.equal(res.status, 401);

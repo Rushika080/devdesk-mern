@@ -7,6 +7,7 @@ import AuthPage from './pages/AuthPage';
 import Dashboard from './pages/Dashboard';
 import Projects from './pages/Projects';
 import Tasks from './pages/Tasks';
+import Profile from './pages/Profile';
 import './index.css';
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
         <NavLink to="/" end className={navClass}>Dashboard</NavLink>
         <NavLink to="/projects" className={navClass}>Projects</NavLink>
         <NavLink to="/tasks" className={navClass}>Tasks</NavLink>
+        <NavLink to="/profile" className={navClass}>Profile</NavLink>
         <button onClick={logout} className="ml-auto px-3 py-2 text-left text-sm text-slate-300 md:ml-0 md:mt-auto">Log out {user.name}</button>
       </nav>
       <main className="min-w-0 flex-1 space-y-4 p-4 md:p-8">
@@ -38,6 +40,7 @@ function App() {
           <Route path="/projects" element={<Projects />} />
           <Route path="/projects/:projectId" element={<Tasks />} />
           <Route path="/tasks" element={<Tasks />} />
+          <Route path="/profile" element={<Profile user={user} onUserUpdated={setUser} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
