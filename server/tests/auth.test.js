@@ -30,6 +30,38 @@ test('register stores a hash and sets an HTTP-only cookie', async () => {
   assert.notEqual(saved.passwordHash, account.password);
 });
 
+test('the bcrypt byte limit applies only when setting a password', async () => {
+  const longUtf8Password = 'é'.repeat(37);
+  assert.equal(Buffer.byteLength(longUtf8Password, 'utf8'), 74);
+
+  const registration = await request(app).post('/api/auth/register').send({
+    name: 'Unicode',
+    email: 'unicode@example.com',
+    password: longUtf8Password,
+  });
+  assert.equal(registration.status, 400);
+
+  const login = await request(app).post('/api/auth/login').send({
+    email: account.email,
+    password: longUtf8Password,
+  });
+  assert.equal(login.status, 401);
+  assert.equal(login.body.error, 'Invalid email or password');
+
+  const currentPassword = await agent.patch('/api/users/me/password').send({
+    currentPassword: longUtf8Password,
+    newPassword: 'newpassword123',
+  });
+  assert.equal(currentPassword.status, 401);
+  assert.equal(currentPassword.body.error, 'Current password is incorrect');
+
+  const newPassword = await agent.patch('/api/users/me/password').send({
+    currentPassword: account.password,
+    newPassword: longUtf8Password,
+  });
+  assert.equal(newPassword.status, 400);
+});
+
 test('duplicate email returns 409', async () => {
   const res = await request(app).post('/api/auth/register').send(account);
   assert.equal(res.status, 409);
