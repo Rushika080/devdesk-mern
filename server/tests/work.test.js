@@ -47,6 +47,15 @@ test('invalid input returns 400', async () => {
   assert.equal((await owner.get('/api/projects/123')).status, 400);
 });
 
+test("a user cannot move their task into another user's project", async () => {
+  const foreignProject = await other.post('/api/projects').send({ name: 'Other project' });
+  assert.equal(foreignProject.status, 201);
+
+  const res = await owner.patch(`/api/tasks/${taskId}`).send({ project: foreignProject.body.data._id });
+  assert.equal(res.status, 404);
+  assert.equal((await owner.get(`/api/tasks/${taskId}`)).body.data.project, projectId);
+});
+
 test('search, filter and priority sort', async () => {
   await owner.post('/api/tasks').send({ project: projectId, title: 'Deploy (prod)', priority: 'Critical' });
   const sorted = await owner.get('/api/tasks?sort=priority');
