@@ -38,7 +38,7 @@ export async function createProject(req, res) {
 }
 
 export async function updateProject(req, res) {
-  const project = await Project.findOneAndUpdate(mine(req), req.body, { new: true, runValidators: true });
+  const project = await Project.findOneAndUpdate(mine(req), req.body, { returnDocument: 'after', runValidators: true });
   if (!project) return missing(res);
   await logActivity(req.userId, 'updated', 'project', project.name);
   res.json({ success: true, data: project });

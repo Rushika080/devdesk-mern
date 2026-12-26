@@ -53,7 +53,7 @@ export async function createTask(req, res) {
 export async function updateTask(req, res) {
   // Moving a task is only allowed into your own project
   if (req.body.project && !(await ownsProject(req))) return missing(res, 'Project');
-  const task = await Task.findOneAndUpdate(mine(req), req.body, { new: true, runValidators: true });
+  const task = await Task.findOneAndUpdate(mine(req), req.body, { returnDocument: 'after', runValidators: true });
   if (!task) return missing(res);
   await logActivity(req.userId, 'updated', 'task', task.title);
   res.json({ success: true, data: task });
